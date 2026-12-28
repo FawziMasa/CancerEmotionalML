@@ -1,41 +1,61 @@
 # CancerCare | Which app features do people want?
 
-Would someone prefer appointment reminders, easy access to lab results, or both? We used survey answers to find out which features people want in a cancer care app and how well we can predict each person's choices.
+Lab results and appointment reminders were almost tied. Of **1,048 survey respondents**, 451 chose lab results and medical reports, and 450 chose appointment booking and reminders.
 
-## What we found
+Could we also predict which features each person would choose? Our model found **380 of the 786 choices** people made in the test group. It also suggested 593 options they did not choose.
 
-After cleaning the data, we had **1,048 survey responses**. The two most popular choices were almost tied. **451 people** chose lab results and medical reports, and **450** chose appointment booking and reminders.
-
-Predicting individual choices was harder. On the final test, our model found only **187 of the 786 features people selected**. The survey tells us which features were popular overall, but the model missed too many choices to make reliable personal recommendations.
-
-## How we compared the models
-
-We used answers from questions 1–10 to predict the 10 options in question 11. People could select several options, so we made a separate yes or no prediction for each one. This is called **multi-label classification**.
-
-We used 841 responses to compare four models and saved 207 for the final test. We checked each model on five different groups of responses. We also tried **oversampling**, which repeats some training rows to give less common answers more weight.
-
-The table shows the average validation **macro F1** score. This score gives each app feature equal weight. Higher is better.
-
-| Model | Original training data | With oversampling |
-|---|---:|---:|
-| Logistic Regression | 0.2344 | **0.2966** |
-| Random Forest | 0.2803 | 0.2878 |
-| Decision Tree | 0.1851 | 0.1732 |
-| Support Vector Machine (SVM) | 0.0695 | 0.1493 |
-
-We chose **Logistic Regression with oversampling** because it scored highest among the eight versions we tested. Its final test macro F1 was **0.2981**. Simply answering yes to every option scored higher on this measure, but it also made more mistakes overall.
-
-## Where to start
+## Explore the results
 
 - Browse the [survey charts](CancerCare_EDA_Figures/figures/) to see how people answered.
-- Extract [CancerCare_Modeling.zip](CancerCare_Modeling.zip) and open `CancerCare_Results` to see the model comparisons, test scores and confusion matrices. You can view these without running Python.
+- Download and extract [CancerCare_Modeling.zip](CancerCare_Modeling.zip). Open `Results/Final` inside the modeling folder. You can view the charts and tables without running Python.
 
-## How to run the project in Spyder
+| File | What it shows |
+|---|---|
+| `validation.png` | How the eight model setups compared |
+| `confusion.png` | Correct predictions, missed choices and false positives |
+| `test.csv` | How the final model compared with always answering Yes or No |
+| `per_label.csv` | Results for each of the ten app features |
 
-1. Extract the modeling ZIP. Open a terminal in the folder containing `CancerCare_Final.py` and `requirements.txt`.
-2. We used Python 3.12. In the Python environment you use with Spyder, run `python -m pip install -r requirements.txt seaborn openpyxl iterative-stratification`.
-3. Keep the survey workbook, `Untitled form (Responses).xlsx`, beside [CancerCare_ML_Preprocessing.py](CancerCare_ML_Preprocessing.py). Open the script in Spyder and press **F5**. It cleans the data, creates charts and saves the files in `CancerCare_ML_Output`.
-4. Copy the whole `CancerCare_ML_Output` folder next to `CancerCare_Final.py`. Run `CancerCare_Final.py` with **F5** to update the tables and charts in `CancerCare_Results`.
+## How we chose the model
+
+We used answers to questions 1–10 to predict the ten options in question 11. People could choose several options, so we predicted Yes or No for each one. This is called **multi-label classification**.
+
+We split 841 responses into five groups. Each group took a turn as the validation group while we trained on the other four. We compared Logistic Regression, Decision Tree, Random Forest and Support Vector Machine (SVM). We also tried different ways to connect the ten predictions.
+
+We chose **Logistic Regression with balanced class weights and a shuffled classifier chain**. The weights give more importance to less common answers. The chain predicts the options in a fixed, shuffled order. Each step can use earlier predictions to help with the next one.
+
+Across the five groups, the chain had the highest average **macro F1 (44.33%)** among the eight setups in the main comparison. Macro F1 gives each option equal weight. The same balanced classifiers working independently scored 42.61%.
+
+## How well did it work?
+
+We evaluated the chain on 207 responses. Our earlier model had already been evaluated on this group, so we would need new responses to confirm the results.
+
+| Result | Earlier model with oversampling | Shuffled chain |
+|---|---:|---:|
+| Correctly predicted choices | 187 | 380 |
+| Missed choices | 599 | 406 |
+| False positives | 227 | 593 |
+| Precision | 45.17% | 39.05% |
+| Recall | 23.79% | 48.35% |
+| Macro F1 | 29.81% | 42.98% |
+
+The chain found 193 more choices at the cost of 366 more false positives. Its balanced accuracy was **51.70%**, close to the 50% from always giving the same answer. We would need better results before using it for personal recommendations.
+
+## Run the project in Spyder
+
+We used Python 3.12 and scikit-learn 1.10.0 for the final results.
+
+1. Extract `CancerCare_Modeling.zip`. Open a terminal in the folder containing `CancerCare_Final.py` and `requirements.txt`.
+2. Install the packages in the Python environment you use with Spyder.
+
+   ```powershell
+   python -m pip install -r requirements.txt seaborn openpyxl iterative-stratification
+   ```
+
+3. Keep `Untitled form (Responses).xlsx` beside [CancerCare_ML_Preprocessing.py](CancerCare_ML_Preprocessing.py). Open the script in Spyder and press **F5**. It cleans the survey, creates charts and saves the data in `CancerCare_ML_Output`.
+4. Place the whole `CancerCare_ML_Output` folder beside `CancerCare_Final.py`. Open `CancerCare_Final.py` and press **F5**. This updates the tables and charts in `Results/Final`.
+
+The `Optional` folder contains extra experiments on feature selection, new inputs, model settings and different ways to predict preferences. You can skip them when running the main project.
 
 ## License
 
